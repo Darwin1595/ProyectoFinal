@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proyecto Final </title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card-bg: #161b22;
+            --accent: #58a6ff;
+            --pink: #f85149;
+            --yellow: #ffa657;
+            --text: #c9d1d9;
+            --border: #30363d;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; }
+
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        h1 { color: var(--accent); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 5px; }
+
+        .subnet-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .ip-header {
+            position: absolute;
+            top: -15px;
+            right: 20px;
+            background: var(--pink);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .city-title {
+            font-size: 1.5rem;
+            color: var(--yellow);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .step-label { color: var(--accent); font-weight: bold; font-size: 0.85rem; text-transform: uppercase; display: block; margin: 25px 0 10px; }
+
+        /* Bits */
+        .bits-row { display: flex; gap: 8px; justify-content: center; margin-bottom: 15px; }
+        .bit { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: #21262d; border: 1px solid var(--border); border-radius: 6px; font-weight: bold; }
+        .bit.on { background: var(--pink); color: white; border-color: var(--pink); }
+
+        .calc-display { text-align: center; margin: 15px 0; font-size: 1.1rem; }
+        .math-box { border: 1px dashed var(--pink); padding: 5px 15px; border-radius: 8px; color: var(--pink); }
+        .res-bubble { background: var(--accent); color: #0d1117; padding: 5px 15px; border-radius: 8px; font-weight: bold; }
+
+        /* Grillas */
+        .data-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px; }
+        .data-item { background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px; text-align: center; border: 1px solid rgba(255,255,255,0.05); }
+        .d-label { font-size: 0.7rem; color: #8b949e; text-transform: uppercase; display: block; }
+        .d-val { font-family: monospace; font-size: 1rem; color: #f0f6fc; margin-top: 5px; display: block; }
+
+        /* Tabla */
+        .table-section { margin-top: 60px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; background: var(--card-bg); border-radius: 12px; overflow: hidden; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background: #21262d; color: var(--accent); text-transform: uppercase; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Proyecto Final</h1>
+        <p>Configuración Completa de Sedes y Enlaces R0</p>
+    </header>
+
+    <div id="cards-container"></div>
+
+    <div class="table-section">
+        <h2 style="color: var(--yellow);">Tabla Maestra de Enrutamiento</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Router / Ciudad</th>
+                    <th>Subred / Tipo</th>
+                    <th>Dir. Red</th>
+                    <th>IP Gateway</th>
+                    <th>Máscara (Mask)</th>
+                </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Datos exactos basados en tus imágenes y especificaciones
+    const redes = [
+        // Ciudades (LAN)
+        { ciudad: "BOGOTÁ", ip: "192.180.100.128/24", red: "192.180.100.0", h1: "192.180.100.1", mask: "255.255.255.0", bits: "00000000", suma: "0", desc: "LAN Principal" },
+        { ciudad: "PEREIRA", ip: "192.168.28.0/23", red: "192.168.28.0", h1: "192.168.28.1", mask: "255.255.254.0", bits: "11111110", suma: "254", desc: "Segunda Subred" },
+        { ciudad: "MEDELLÍN", ip: "192.169.50.0/22", red: "192.169.48.0", h1: "192.169.48.1", mask: "255.255.252.0", bits: "11111100", suma: "252", desc: "Tercera Subred" },
+        { ciudad: "CALI", ip: "192.172.40.0/26", red: "192.172.40.0", h1: "192.172.40.1", mask: "255.255.255.192", bits: "11000000", suma: "192", desc: "Última Subred" },
+        { ciudad: "NEIVA", ip: "192.170.28.0/27", red: "192.170.28.0", h1: "192.170.28.1", mask: "255.255.255.224", bits: "11100000", suma: "224", desc: "Quinta Subred" },
+        { ciudad: "IBAGUÉ", ip: "192.171.0.80/29", red: "192.171.0.80", h1: "192.171.0.81", mask: "255.255.255.248", bits: "11111000", suma: "248", desc: "Primera Subred" },
+        
+        // Enlaces WAN (Hacia R0)
+        { ciudad: "BOGOTÁ <-> R0", ip: "190.0.0.0/30", red: "190.0.0.0", h1: "190.0.0.1", mask: "255.255.255.252", bits: "11111100", suma: "252", desc: "WAN Link" },
+        { ciudad: "PEREIRA <-> R0", ip: "190.0.0.20/30", red: "190.0.0.20", h1: "190.0.0.21", mask: "255.255.255.252", bits: "11111100", suma: "252", desc: "WAN Link" },
+        { ciudad: "MEDELLÍN <-> R0", ip: "190.0.0.16/30", red: "190.0.0.16", h1: "190.0.0.17", mask: "255.255.255.252", bits: "11111100", suma: "252", desc: "WAN Link" },
+        { ciudad: "CALI <-> R0", ip: "190.0.0.4/30", red: "190.0.0.4", h1: "190.0.0.5", mask: "255.255.255.252", bits: "11111100", suma: "252", desc: "WAN Link" },
+        { ciudad: "NEIVA <-> R0", ip: "190.0.0.12/30", red: "190.0.0.12", h1: "190.0.0.13", mask: "255.255.255.252", bits: "11111100", suma: "252", desc: "WAN Link" },
+        { ciudad: "IBAGUÉ <-> R0", ip: "190.0.0.8/30", red: "190.0.0.8", h1: "190.0.0.9", mask: "255.255.255.252", bits: "11111100", suma: "252", desc: "WAN Link" }
+    ];
+
+    const container = document.getElementById('cards-container');
+    const tableBody = document.getElementById('table-body');
+
+    redes.forEach(r => {
+        // Generar bits
+        const bitList = r.bits.split('').map(b => `<div class="bit ${b==='1'?'on':''}">${b}</div>`).join('');
+        const mathParts = r.bits.split('').map((b,i) => b==='1'? Math.pow(2, 7-i) : null).filter(n => n).join(' + ');
+
+        // Tarjetas
+        container.innerHTML += `
+            <div class="subnet-card">
+                <div class="ip-header">${r.ip}</div>
+                <div class="city-title">${r.ciudad}</div>
+                
+                <span class="step-label">PASO 1: Cálculo de Máscara</span>
+                <div class="bits-row">${bitList}</div>
+                <div class="calc-display">
+                    <span class="math-box">${mathParts || '0'}</span> = <span class="res-bubble">${r.suma}</span>
+                </div>
+                <p style="text-align:center; font-family:monospace;">Mask: ${r.mask}</p>
+
+                <span class="step-label">PASO 3: Resultados de Red</span>
+                <div class="data-grid">
+                    <div class="data-item"><span class="d-label">DIR RED</span><span class="d-val">${r.red}</span></div>
+                    <div class="data-item"><span class="d-label">GATEWAY</span><span class="d-val">${r.h1}</span></div>
+                    <div class="data-item"><span class="d-label">TIPO</span><span class="d-val">${r.desc}</span></div>
+                </div>
+            </div>
+        `;
+
+        // Tabla
+        tableBody.innerHTML += `
+            <tr>
+                <td style="font-weight:bold">${r.ciudad}</td>
+                <td>${r.desc}</td>
+                <td style="font-family:monospace">${r.red}</td>
+                <td style="font-family:monospace">${r.h1}</td>
+                <td style="color:var(--accent)">${r.mask}</td>
+            </tr>
+        `;
+    });
+</script>
+
+</body>
+</html>
